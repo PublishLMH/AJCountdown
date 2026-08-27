@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link href="https://googleapis.com" rel="stylesheet">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AJ Doomsday Countdown</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            /* Pure CSS dark green space background - no external images required */
+            background: radial-gradient(circle, #0e2b13 0%, #050c07 100%);
+            color: #ffffff;
+            font-family: 'Share Tech Mono', monospace;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            text-transform: uppercase;
+            position: relative;
+        }
+
+        /* Tech grid created purely with CSS lines */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: linear-gradient(rgba(0, 255, 85, 0.04) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0, 255, 85, 0.04) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #fog-canvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .container {
+            text-align: center;
+            z-index: 2;
+            padding: 20px;
+            transition: transform 0.1s ease;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            letter-spacing: 5px;
+            margin: 0;
+            color: #00ff55;
+            text-shadow: 0 0 25px rgba(0, 255, 85, 0.6);
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            letter-spacing: 8px;
+            color: #889c8e;
+            margin-bottom: 40px;
+            font-weight: 400;
+        }
+
+        .countdown-box {
+            display: flex;
+            gap: 25px;
+            justify-content: center;
+        }
+
+        .time-segment {
+            background: rgba(5, 15, 8, 0.95);
+            border: 2px solid #00ff55;
+            box-shadow: 0 0 20px rgba(0, 255, 85, 0.2);
+            border-radius: 4px;
+            padding: 25px;
+            min-width: 110px;
+        }
+
+        .number {
+            font-size: 5rem;
+            font-weight: 700;
+            line-height: 1;
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(0, 255, 85, 0.5);
+        }
+
+        .label {
+            font-size: 0.85rem;
+            color: #00ff55;
+            letter-spacing: 3px;
+            margin-top: 8px;
+        }
+
+        #message {
+            font-size: 4rem;
+            color: #fff;
+            text-shadow: 0 0 20px #00ff55, 0 0 50px #00ff55;
+            display: none;
+            letter-spacing: 6px;
+        }
+
+        .shake {
+            animation: catastrophic-shake 0.15s infinite;
+        }
+
+        @keyframes catastrophic-shake {
+            0% { transform: translate(2px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(0px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(2px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(2px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2.2rem; }
+            h2 { font-size: 0.9rem; margin-bottom: 25px; }
+            .countdown-box { gap: 10px; }
+            .time-segment { min-width: 65px; padding: 12px; }
+            .number { font-size: 2.8rem; }
+            .label { font-size: 0.65rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="fog-canvas"></canvas>
+
+    <div class="container" id="main-container">
+        <div id="countdown-wrapper">
+            <h1>AJ Return: Doomsday</h1>
+            <h2>The Arrival of AJ</h2>
+            
+            <div class="countdown-box">
+                <div class="time-segment">
+                    <div id="days" class="number">00</div>
+                    <div class="label">Days</div>
+                </div>
+                <div class="time-segment">
+                    <div id="hours" class="number">00</div>
+                    <div class="label">Hours</div>
+                </div>
+                <div class="time-segment">
+                    <div id="minutes" class="number">00</div>
+                    <div class="label">Mins</div>
+                </div>
+                <div class="time-segment">
+                    <div id="seconds" class="number">00</div>
+                    <div class="label">Secs</div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="message">AJ HAS ARRIVED</div>
+    </div>
+
+    <script>
+        // Universal absolute timestamp for Sept 2, 2026 @ 7:30 AM CST
+        const destinationTime = 1788352200000;
+
+        function updateCountdown() {
+            const currentTime = Date.now();
+            const difference = destinationTime - currentTime;
+
+            if (difference <= 0) {
+                document.getElementById('countdown-wrapper').style.display = 'none';
+                document.getElementById('message').style.display = 'block';
+                document.getElementById('main-container').classList.add('shake');
+                clearInterval(timerInterval);
+                return;
+            }
+
+            const d = Math.floor(difference / (1000 * 60 * 60 * 24));
+            const h = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((difference % (1000 * 60)) / 1000);
+
+            document.getElementById('days').innerText = String(d).padStart(2, '0');
+            document.getElementById('hours').innerText = String(h).padStart(2, '0');
+            document.getElementById('minutes').innerText = String(m).padStart(2, '0');
+            document.getElementById('seconds').innerText = String(s).padStart(2, '0');
+        }
+
+        updateCountdown();
+        const timerInterval = setInterval(updateCountdown, 1000);
+
+        /* Pure Javascript Dynamic Particle System Backdrop */
+        const canvas = document.getElementById('fog-canvas');
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            const particleCount = 30;
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            class Particle {
+                constructor() { this.reset(true); }
+                reset(init = false) {
+                    this.x = init ? Math.random() * canvas.width : -200;
+                    this.y = Math.random() * canvas.height;
+                    this.radius = Math.random() * 100 + 60;
+                    this.vx = Math.random() * 0.3 + 0.1;
+                    this.vy = (Math.random() * 0.2 - 0.1);
+                    this.alpha = Math.random() * 0.08 + 0.02;
+                }
+                update() {
+                    this.x += this.vx; this.y += this.vy;
+                    if (this.x - this.radius > canvas.width) this.reset(false);
+                }
+                draw() {
+                    ctx.beginPath();
+                    let gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.radius);
+                    gradient.addColorStop(0, `rgba(0, 255, 85, ${this.alpha})`);
+                    gradient.addColorStop(0.5, `rgba(10, 40, 20, ${this.alpha * 0.3})`);
+                    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = gradient;
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            for (let i = 0; i < particleCount; i++) particles.push(new Particle());
+            function animateFog() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => { p.update(); p.draw(); });
+                requestAnimationFrame(animateFog);
+            }
+            animateFog();
+        }
+    </script>
+</body>
+</html>
